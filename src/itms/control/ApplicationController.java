@@ -44,11 +44,15 @@ public class ApplicationController {
     /**
      * Creates a new pending application for the student + opportunity.
      * Rejects duplicates (an existing non-rejected/cancelled application for
-     * the same opportunity).
+     * the same opportunity) and students who already hold a placement, since
+     * each student may hold at most one.
      */
     public Result apply(String studentId, String opportunityId) {
         if (store.findOpportunity(opportunityId) == null) {
             return Result.fail("Opportunity not found.");
+        }
+        if (store.findPlacementByStudent(studentId) != null) {
+            return Result.fail("You already hold an approved placement, so you cannot apply for another.");
         }
         for (Application a : store.findApplicationsByStudent(studentId)) {
             if (a.getOpportunityId().equals(opportunityId)

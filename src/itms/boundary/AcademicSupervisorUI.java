@@ -3,6 +3,7 @@ package itms.boundary;
 import itms.control.ReportController;
 import itms.control.Result;
 import itms.entity.AcademicSupervisor;
+import itms.entity.Company;
 import itms.entity.CompanySupervisor;
 import itms.entity.DataStore;
 import itms.entity.Opportunity;
@@ -13,7 +14,6 @@ import itms.entity.WeeklyReport;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
-import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -26,6 +26,7 @@ import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.GridLayout;
 
 /**
  * &lt;&lt;boundary&gt;&gt; Academic supervisor dashboard (Role 3). Shows only the
@@ -39,8 +40,8 @@ public class AcademicSupervisorUI extends JFrame {
     private final ReportController controller;
 
     private DefaultTableModel placementModel;
+    private JTable placementTable;
     private DefaultTableModel reportModel;
-    private JComboBox<String> companySupervisorBox;
 
     public AcademicSupervisorUI(DataStore store, AcademicSupervisor supervisor) {
         this.store = store;
@@ -48,7 +49,7 @@ public class AcademicSupervisorUI extends JFrame {
         this.controller = new ReportController(store);
 
         setTitle("ITMS — Academic Supervisor Dashboard: " + supervisor.getName());
-        setSize(880, 560);
+        setSize(1200, 600);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
@@ -75,14 +76,15 @@ public class AcademicSupervisorUI extends JFrame {
     private JSplitPane buildBody() {
         // Left: placements assigned to this supervisor.
         placementModel = new StudentUI.ReadOnlyTableModel(
-                new String[]{"Placement", "Student", "Opportunity", "Company Supervisor"});
-        JTable placementTable = new JTable(placementModel);
+                new String[]{"Placement", "Student", "Company", "Opportunity",
+                        "Company Supervisor", "Pending Reports"});
+        placementTable = new JTable(placementModel);
         placementTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
         JPanel left = new JPanel(new BorderLayout());
         left.setBorder(BorderFactory.createTitledBorder("My placements"));
         left.add(new JScrollPane(placementTable), BorderLayout.CENTER);
-        left.add(buildRecordSupervisorPanel(placementTable), BorderLayout.SOUTH);
+        left.add(buildRecordSupervisorPanel(), BorderLayout.SOUTH);
 
         // Right: reports of the selected placement + review controls.
         reportModel = new StudentUI.ReadOnlyTableModel(
@@ -92,55 +94,74 @@ public class AcademicSupervisorUI extends JFrame {
 
         JPanel right = new JPanel(new BorderLayout());
         right.setBorder(BorderFactory.createTitledBorder("Weekly reports"));
-        right.add(new JScrollPane(reportTable), BorderLayout.CENTER);
+        JPanel reports = new JPanel(new BorderLayout());
+        reports.add(new JScrollPane(reportTable), BorderLayout.CENTER);
+        reports.add(StudentUI.buildReportDetail(reportTable), BorderLayout.SOUTH);
+        right.add(reports, BorderLayout.CENTER);
         right.add(buildReviewPanel(reportTable), BorderLayout.SOUTH);
 
         placementTable.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
-                refreshReports(selectedPlacementId(placementTable));
+                refreshReports(selectedPlacementId());
             }
         });
 
         JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, left, right);
-        split.setDividerLocation(380);
+        split.setDividerLocation(600);
         return split;
     }
 
-    private JPanel buildRecordSupervisorPanel(JTable placementTable) {
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        panel.setBorder(BorderFactory.createTitledBorder("Record company supervisor"));
-        companySupervisorBox = new JComboBox<>();
-        for (CompanySupervisor c : controller.getCompanySupervisors()) {
-            companySupervisorBox.addItem(c.getUserId() + " - " + c.getName());
-        }
-        panel.add(companySupervisorBox);
+    private JPanel buildRecordSupervisorPanel() {
+        JPanel panel = new JPanel(new GridLayout(2, 1));
+        panel.setBorder(BorderFactory.createTitledBorder(
+                "Record company supervisor (an existing account is reused if the email matches)"));
+        JTextField name = new JTextField(14);
+        JTextField email = new JTextField(18);
+        JPanel fields = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        fields.add(new JLabel("Name:")); fields.add(name);
+        fields.add(new JLabel("Email:")); fields.add(email);
+        panel.add(fields);
         JButton record = new JButton("Record for Selected Placement");
         record.addActionListener(e -> {
-            String placementId = selectedPlacementId(placementTable);
+            String placementId = selectedPlacementId();
             if (placementId == null) {
                 showInfo("Select a placement first.");
                 return;
             }
-            String supervisorId = extractId((String) companySupervisorBox.getSelectedItem());
-            showResult(controller.recordCompanySupervisor(placementId, supervisorId));
+            Result result = controller.recordCompanySupervisor(supervisor.getUserId(),
+                    placementId, name.getText(), email.getText());
+            showResult(result);
+            if (result.isSuccess()) {
+                name.setText("");
+                email.setText("");
+            }
             refreshPlacements();
         });
-        panel.add(record);
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        actions.add(record);
+        panel.add(actions);
         return panel;
     }
 
     private JPanel buildReviewPanel(JTable reportTable) {
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel panel = new JPanel(new GridLayout(2, 1));
         panel.setBorder(BorderFactory.createTitledBorder("Review selected report"));
-        JTextField feedback = new JTextField(22);
-        panel.add(new JLabel("Feedback:"));
-        panel.add(feedback);
+        JTextField feedback = new JTextField(34);
+        JPanel fields = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        fields.add(new JLabel("Feedback:"));
+        fields.add(feedback);
+        panel.add(fields);
         JButton reviewed = new JButton("Mark Reviewed");
         reviewed.addActionListener(e -> review(reportTable, ReportStatus.REVIEWED, feedback));
         JButton revision = new JButton("Request Revision");
         revision.addActionListener(e -> review(reportTable, ReportStatus.REVISION_REQUIRED, feedback));
-        panel.add(reviewed);
-        panel.add(revision);
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        actions.add(reviewed);
+        actions.add(revision);
+        JButton pending = new JButton("Mark Pending");
+        pending.addActionListener(e -> review(reportTable, ReportStatus.PENDING, feedback));
+        actions.add(pending);
+        panel.add(actions);
         return panel;
     }
 
@@ -151,27 +172,40 @@ public class AcademicSupervisorUI extends JFrame {
             return;
         }
         String reportId = (String) reportModel.getValueAt(row, 0);
-        Result result = controller.reviewReport(reportId, status, feedback.getText());
+        Result result = controller.reviewReport(supervisor.getUserId(), reportId,
+                status, feedback.getText());
         showResult(result);
         if (result.isSuccess()) {
             feedback.setText("");
         }
-        // keep same placement selected
-        refreshReportsForCurrent(reportTable);
+        refreshPlacements(); // pending count changes; keeps the same placement selected
+        for (int i = 0; i < reportModel.getRowCount(); i++) {
+            if (reportId.equals(reportModel.getValueAt(i, 0))) {
+                reportTable.setRowSelectionInterval(i, i);
+            }
+        }
     }
 
     // ---- Refresh -----------------------------------------------------------
 
     private void refreshPlacements() {
+        String selected = selectedPlacementId();
         placementModel.setRowCount(0);
         for (Placement p : controller.getSupervisedPlacements(supervisor.getUserId())) {
             Student s = store.findStudent(p.getStudentId());
             Opportunity o = store.findOpportunity(p.getOpportunityId());
+            Company c = store.findCompany(p.getCompanyId());
             CompanySupervisor cs = store.findCompanySupervisor(p.getCompanySupervisorId());
             placementModel.addRow(new Object[]{p.getPlacementId(),
                     s == null ? p.getStudentId() : s.getName(),
+                    c == null ? p.getCompanyId() : c.getName(),
                     o == null ? p.getOpportunityId() : o.getPosition(),
-                    cs == null ? "— none —" : cs.getName()});
+                    cs == null ? "Not assigned" : cs.getName(),
+                    controller.countPendingReports(supervisor.getUserId(), p.getPlacementId())});
+            if (p.getPlacementId().equals(selected)) {
+                int row = placementModel.getRowCount() - 1;
+                placementTable.setRowSelectionInterval(row, row);
+            }
         }
     }
 
@@ -180,36 +214,18 @@ public class AcademicSupervisorUI extends JFrame {
         if (placementId == null) {
             return;
         }
-        for (WeeklyReport r : controller.getReports(placementId)) {
+        for (WeeklyReport r : controller.getReports(supervisor.getUserId(), placementId)) {
             reportModel.addRow(new Object[]{r.getReportId(), r.getWeekNumber(),
                     r.getStatus().getLabel(), r.getActivitySummary(), r.getFeedback()});
         }
     }
 
-    private String currentPlacementId;
-
-    private void refreshReportsForCurrent(JTable reportTable) {
-        refreshReports(currentPlacementId);
-    }
-
-    private String selectedPlacementId(JTable placementTable) {
+    private String selectedPlacementId() {
         int row = placementTable.getSelectedRow();
-        if (row < 0) {
-            return null;
-        }
-        currentPlacementId = (String) placementModel.getValueAt(row, 0);
-        return currentPlacementId;
+        return row < 0 ? null : (String) placementModel.getValueAt(row, 0);
     }
 
     // ---- Helpers -----------------------------------------------------------
-
-    private static String extractId(String comboItem) {
-        if (comboItem == null) {
-            return null;
-        }
-        int dash = comboItem.indexOf(" - ");
-        return dash < 0 ? comboItem : comboItem.substring(0, dash);
-    }
 
     private void showResult(Result result) {
         JOptionPane.showMessageDialog(this, result.getMessage(),
