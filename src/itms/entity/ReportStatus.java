@@ -2,8 +2,8 @@ package itms.entity;
 
 /**
  * Review states of a {@link WeeklyReport}.
- * PENDING is only reachable on first submission or a student resubmission;
- * a supervisor can move it to REVIEWED or REVISION_REQUIRED but never back to PENDING.
+ * A report starts as PENDING and returns to it when the student resubmits; the
+ * assigned academic supervisor can set any of the three.
  */
 public enum ReportStatus {
     PENDING("Pending"),

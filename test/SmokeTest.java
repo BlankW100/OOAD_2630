@@ -14,7 +14,7 @@ import itms.entity.ReportStatus;
 /**
  * Headless verification of the 5 mandatory functional tests (spec §7), plus
  * seed-data consistency, record editing and supervisor-ownership rules.
- * Not part of the submission — lives outside src/. Run with the control/entity
+ * Lives outside src/. Run with the control/entity
  * layers on the classpath; exercises controllers only (no Swing).
  */
 public class SmokeTest {
@@ -151,6 +151,24 @@ public class SmokeTest {
         check("8e placement visible to new supervisor only", mei != null
                 && evaluation.getAssignedPlacements(mei.getUserId()).size() == 1
                 && evaluation.getAssignedPlacements("U-M1").isEmpty(), "");
+
+        // ---- Test 9: Applying, summary count and Pending reviews (fresh data)
+        DataStore fresh = new DataStore();
+        fresh.seedSampleData();
+        int applications = fresh.getApplications().size();
+        Result r9a = new ApplicationController(fresh).apply("S002", "OPP001"); // Bob is placed
+        check("9a placed student cannot apply again", !r9a.isSuccess()
+                && fresh.getApplications().size() == applications, r9a.getMessage());
+        Result r9b = new ApplicationController(fresh).apply("S001", "OPP003"); // Alice is not
+        check("9b unplaced student can still apply", r9b.isSuccess(), r9b.getMessage());
+        // Seed has 2 Reviewed, 1 Revision Required and 1 Pending report.
+        PlacementController freshPlacement = new PlacementController(fresh);
+        check("9c summary counts only Reviewed reports", freshPlacement.buildSummary().reviewedReports == 2,
+                "reviewed=" + freshPlacement.buildSummary().reviewedReports);
+        Result r9d = new ReportController(fresh).reviewReport("U-A1", "RPT001", ReportStatus.PENDING, "");
+        check("9d report marked Pending without feedback", r9d.isSuccess()
+                && new ReportController(fresh).countPendingReports("U-A1", "PLC001") == 2
+                && freshPlacement.buildSummary().reviewedReports == 1, r9d.getMessage());
 
         System.out.println();
         System.out.println("PASSED=" + passed + " FAILED=" + failed);

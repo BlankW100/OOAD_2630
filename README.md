@@ -23,7 +23,7 @@ immediately.
 | :--- | :--- |
 | **Student** | Browse opportunities (with remaining slots), apply, track application statuses, submit weekly reports (duplicate-week rule enforced). |
 | **Coordinator** | Create/edit companies/opportunities, approve/reject applications, assign academic supervisors, view a summary dashboard. |
-| **Academic Supervisor** | View their assigned placements + weekly reports, mark Reviewed / Request Revision with feedback, record the company supervisor by name and email. |
+| **Academic Supervisor** | View their assigned placements + weekly reports, mark Pending / Reviewed / Revision Required with feedback, record the company supervisor by name and email. |
 | **Company Supervisor** | View assigned interns, submit a one-time final evaluation (3 scores 1–5 + comment), view the result. |
 
 ### Architecture (BCE)
@@ -93,8 +93,7 @@ java -cp out itms.Main
 ### Windows (Command Prompt)
 ```bat
 mkdir out
-dir /s /b src\*.java > sources.txt
-javac --release 21 -encoding UTF-8 -d out @sources.txt
+javac --release 21 -encoding UTF-8 -d out -sourcepath src src/itms/Main.java
 java -cp out itms.Main
 ```
 
@@ -132,7 +131,7 @@ OOAD_2630/
 │   ├── boundary/                  # <<boundary>> Swing UIs
 │   ├── control/                   # <<control>> logic + Strategy pattern
 │   └── entity/                    # <<entity>> data + DataStore
-├── test/SmokeTest.java            # headless check of the 5 mandatory tests + extra rules (not part of submission)
+├── test/SmokeTest.java            # headless check of the 5 mandatory tests + extra rules
 └── README.md
 ```
 
@@ -148,7 +147,7 @@ mandatory functional tests (spec §7) without opening the GUI:
 javac --release 21 -encoding UTF-8 -cp out -d out test/SmokeTest.java
 java -cp out SmokeTest
 ```
-Expected result: `PASSED=32 FAILED=0`, covering:
+Expected result: `PASSED=36 FAILED=0`, covering:
 1. Successful approval creates a placement and auto-cancels the student's other applications.
 2. Capacity rejection blocks approval when the opportunity is full (app stays Pending).
 3. Report review + feedback rules, and the duplicate-week rule (blocked unless *Revision Required*).
@@ -157,3 +156,4 @@ Expected result: `PASSED=32 FAILED=0`, covering:
 6. Company/opportunity editing, including the capacity and company-change limits.
 7. Only the assigned academic supervisor can read or review reports or record a company supervisor.
 8. Company supervisor recorded by name and email: account reused or created, wrong company blocked.
+9. A placed student cannot apply again, the summary counts only Reviewed reports, and a report can be set back to Pending.

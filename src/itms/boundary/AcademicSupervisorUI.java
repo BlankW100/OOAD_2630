@@ -94,7 +94,10 @@ public class AcademicSupervisorUI extends JFrame {
 
         JPanel right = new JPanel(new BorderLayout());
         right.setBorder(BorderFactory.createTitledBorder("Weekly reports"));
-        right.add(new JScrollPane(reportTable), BorderLayout.CENTER);
+        JPanel reports = new JPanel(new BorderLayout());
+        reports.add(new JScrollPane(reportTable), BorderLayout.CENTER);
+        reports.add(StudentUI.buildReportDetail(reportTable), BorderLayout.SOUTH);
+        right.add(reports, BorderLayout.CENTER);
         right.add(buildReviewPanel(reportTable), BorderLayout.SOUTH);
 
         placementTable.getSelectionModel().addListSelectionListener(e -> {
@@ -155,6 +158,9 @@ public class AcademicSupervisorUI extends JFrame {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
         actions.add(reviewed);
         actions.add(revision);
+        JButton pending = new JButton("Mark Pending");
+        pending.addActionListener(e -> review(reportTable, ReportStatus.PENDING, feedback));
+        actions.add(pending);
         panel.add(actions);
         return panel;
     }
@@ -173,6 +179,11 @@ public class AcademicSupervisorUI extends JFrame {
             feedback.setText("");
         }
         refreshPlacements(); // pending count changes; keeps the same placement selected
+        for (int i = 0; i < reportModel.getRowCount(); i++) {
+            if (reportId.equals(reportModel.getValueAt(i, 0))) {
+                reportTable.setRowSelectionInterval(i, i);
+            }
+        }
     }
 
     // ---- Refresh -----------------------------------------------------------

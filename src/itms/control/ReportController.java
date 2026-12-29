@@ -71,10 +71,10 @@ public class ReportController {
      * <ul>
      *   <li>Only the academic supervisor assigned to the report's placement
      *       may review it.</li>
-     *   <li>Target status must be {@code REVIEWED} or {@code REVISION_REQUIRED}
-     *       (a supervisor can never set it back to {@code PENDING}).</li>
-     *   <li>Feedback is mandatory when {@code REVISION_REQUIRED}, optional for
-     *       {@code REVIEWED}.</li>
+     *   <li>Target status is {@code PENDING}, {@code REVIEWED} or
+     *       {@code REVISION_REQUIRED}.</li>
+     *   <li>Feedback is mandatory when {@code REVISION_REQUIRED}, optional
+     *       otherwise.</li>
      * </ul>
      */
     public Result reviewReport(String supervisorUserId, String reportId,
@@ -86,8 +86,8 @@ public class ReportController {
         if (!supervises(supervisorUserId, store.findPlacement(report.getPlacementId()))) {
             return Result.fail("Only the assigned academic supervisor can review this report.");
         }
-        if (newStatus != ReportStatus.REVIEWED && newStatus != ReportStatus.REVISION_REQUIRED) {
-            return Result.fail("A review can only set status to Reviewed or Revision Required.");
+        if (newStatus == null) {
+            return Result.fail("Select a review status.");
         }
         if (newStatus == ReportStatus.REVISION_REQUIRED && (feedback == null || feedback.isBlank())) {
             return Result.fail("Feedback is mandatory when requesting a revision.");

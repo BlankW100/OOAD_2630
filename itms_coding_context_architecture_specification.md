@@ -83,8 +83,8 @@ All classes follow the team's locked BCE architecture and ownership:
 ### 3.4 Academic Supervisor Workflow (Role 3)
 * View only students with approved placements assigned to this `AcademicSupervisor`, along with their submitted weekly reports.
 * Review a weekly report:
-  * Update status to `Reviewed` or `Revision Required` (cannot revert to `Pending`; only student resubmission resets to `Pending`).
-  * Add a short feedback note (mandatory if `Revision Required`; optional if `Reviewed`).
+  * Update status to `Pending`, `Reviewed` or `Revision Required` (student resubmission also resets it to `Pending`).
+  * Add a short feedback note (mandatory if `Revision Required`; otherwise optional).
 * Record/assign the `CompanySupervisor` for each of their approved placements (based on what the student reports).
   * **Visibility Rule:** Recording the `CompanySupervisor` against the `Placement` links it so that placement immediately becomes visible in that `CompanySupervisor`'s sample account.
 

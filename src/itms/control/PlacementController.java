@@ -228,8 +228,7 @@ public class PlacementController {
         }
         s.approvedPlacements = store.getPlacements().size();
         for (WeeklyReport r : store.getWeeklyReports()) {
-            if (r.getStatus() == ReportStatus.REVIEWED
-                    || r.getStatus() == ReportStatus.REVISION_REQUIRED) {
+            if (r.getStatus() == ReportStatus.REVIEWED) {
                 s.reviewedReports++;
             }
         }

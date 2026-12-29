@@ -21,6 +21,7 @@ import javax.swing.JSpinner;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
+import javax.swing.ListSelectionModel;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
@@ -152,7 +153,12 @@ public class StudentUI extends JFrame {
 
         reportModel = new ReadOnlyTableModel(
                 new String[]{"Report ID", "Week", "Status", "Summary", "Feedback"});
-        panel.add(new JScrollPane(new JTable(reportModel)), BorderLayout.CENTER);
+        JTable table = new JTable(reportModel);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        JPanel reports = new JPanel(new BorderLayout());
+        reports.add(new JScrollPane(table), BorderLayout.CENTER);
+        reports.add(buildReportDetail(table), BorderLayout.SOUTH);
+        panel.add(reports, BorderLayout.CENTER);
 
         JPanel form = new JPanel(new FlowLayout(FlowLayout.LEFT));
         form.setBorder(BorderFactory.createTitledBorder("Submit / resubmit a weekly report"));
@@ -175,6 +181,31 @@ public class StudentUI extends JFrame {
         form.add(submit);
         panel.add(form, BorderLayout.SOUTH);
         return panel;
+    }
+
+    /**
+     * Read-only area showing the full summary and feedback of the row selected
+     * in a report table (columns: report, week, status, summary, feedback).
+     * Shared with {@link AcademicSupervisorUI}.
+     */
+    static JScrollPane buildReportDetail(JTable reportTable) {
+        JTextArea detail = new JTextArea(6, 20);
+        detail.setEditable(false);
+        detail.setLineWrap(true);
+        detail.setWrapStyleWord(true);
+        reportTable.getSelectionModel().addListSelectionListener(e -> {
+            int row = reportTable.getSelectedRow();
+            if (row < 0 || row >= reportTable.getRowCount()) {
+                detail.setText("");
+                return;
+            }
+            detail.setText("Summary:\n" + reportTable.getValueAt(row, 3)
+                    + "\n\nFeedback:\n" + reportTable.getValueAt(row, 4));
+            detail.setCaretPosition(0);
+        });
+        JScrollPane scroll = new JScrollPane(detail);
+        scroll.setBorder(BorderFactory.createTitledBorder("Selected report"));
+        return scroll;
     }
 
     private void refreshReports() {
