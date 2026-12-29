@@ -64,9 +64,10 @@ public class PlacementController {
         if (company == null) {
             return Result.fail("Company not found.");
         }
-        if (name != null && !name.isBlank()) {
-            company.setName(name);
+        if (name == null || name.isBlank()) {
+            return Result.fail("Company name is required.");
         }
+        company.setName(name);
         company.setAddress(address);
         company.setIndustry(industry);
         return Result.ok("Company " + companyId + " updated.");
@@ -87,18 +88,36 @@ public class PlacementController {
         return Result.ok("Opportunity " + id + " created.");
     }
 
-    public Result updateOpportunity(String opportunityId, String position, int capacity) {
+    /**
+     * Edits an opportunity. Capacity can never drop below the slots already
+     * approved, and the company is fixed once a placement exists because the
+     * placement and its company supervisor belong to that company.
+     */
+    public Result updateOpportunity(String opportunityId, String companyId,
+                                    String position, int capacity) {
         Opportunity opportunity = store.findOpportunity(opportunityId);
         if (opportunity == null) {
             return Result.fail("Opportunity not found.");
         }
-        if (capacity < store.countApprovedForOpportunity(opportunityId)) {
+        if (store.findCompany(companyId) == null) {
+            return Result.fail("Select a valid company first.");
+        }
+        if (position == null || position.isBlank()) {
+            return Result.fail("Position title is required.");
+        }
+        if (capacity < 1) {
+            return Result.fail("Capacity must be at least 1.");
+        }
+        int approvedCount = store.countApprovedForOpportunity(opportunityId);
+        if (capacity < approvedCount) {
             return Result.fail("Capacity cannot be below the number already approved ("
-                    + store.countApprovedForOpportunity(opportunityId) + ").");
+                    + approvedCount + ").");
         }
-        if (position != null && !position.isBlank()) {
-            opportunity.setPosition(position);
+        if (approvedCount > 0 && !companyId.equals(opportunity.getCompanyId())) {
+            return Result.fail("The company cannot be changed once a placement has been approved.");
         }
+        opportunity.setCompanyId(companyId);
+        opportunity.setPosition(position);
         opportunity.setCapacity(capacity);
         return Result.ok("Opportunity " + opportunityId + " updated.");
     }

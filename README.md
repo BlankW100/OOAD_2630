@@ -22,8 +22,8 @@ immediately.
 | Role | What they can do |
 | :--- | :--- |
 | **Student** | Browse opportunities (with remaining slots), apply, track application statuses, submit weekly reports (duplicate-week rule enforced). |
-| **Coordinator** | CRUD companies/opportunities, approve/reject applications, assign academic supervisors, view a summary dashboard. |
-| **Academic Supervisor** | View their assigned placements + weekly reports, mark Reviewed / Request Revision with feedback, record the company supervisor. |
+| **Coordinator** | Create/edit companies/opportunities, approve/reject applications, assign academic supervisors, view a summary dashboard. |
+| **Academic Supervisor** | View their assigned placements + weekly reports, mark Reviewed / Request Revision with feedback, record the company supervisor by name and email. |
 | **Company Supervisor** | View assigned interns, submit a one-time final evaluation (3 scores 1–5 + comment), view the result. |
 
 ### Architecture (BCE)
@@ -109,16 +109,18 @@ switch accounts.
 | Role | Name | ID | Notes |
 | :--- | :--- | :--- | :--- |
 | Student | Alice Tan | S001 | Two pending applications (demo approval + auto-cancel). |
-| Student | Bob Lim | S002 | Approved placement at InnoData with a company supervisor (demo evaluation). |
+| Student | Bob Lim | S002 | Approved placement at InnoData (other application auto-cancelled) with a company supervisor (demo evaluation). |
 | Student | Chen Wei | S003 | Approved placement at TechSol; mixed-status weekly reports; no company supervisor yet. |
-| Coordinator | Dr. Maria Gomez | C001 | Approvals, CRUD, summary. |
+| Student | Devi Raman | S004 | Pending application for the capacity-1 opportunity (demo capacity rejection). |
+| Coordinator | Dr. Maria Gomez | C001 | Approvals, company/opportunity editing, summary. |
 | Academic Supervisor | Prof. Raj Kumar | A001 | Supervises Chen's placement. |
 | Academic Supervisor | Dr. Siti Aminah | A002 | Supervises Bob's placement. |
 | Company Supervisor | Mr. David Ng | M001 | TechSol. |
 | Company Supervisor | Ms. Priya Nair | M002 | InnoData — assigned to Bob (demo evaluation + duplicate block). |
 
 There is one opportunity with **capacity = 1** (`OPP003`, DevOps Trainee) so the
-capacity-rejection rule is easy to demonstrate.
+capacity-rejection rule is easy to demonstrate: as Alice, apply to OPP003; then as
+the Coordinator approve Devi's application and try to approve Alice's.
 
 ---
 
@@ -130,7 +132,7 @@ OOAD_2630/
 │   ├── boundary/                  # <<boundary>> Swing UIs
 │   ├── control/                   # <<control>> logic + Strategy pattern
 │   └── entity/                    # <<entity>> data + DataStore
-├── test/SmokeTest.java            # headless check of the 5 mandatory tests (not part of submission)
+├── test/SmokeTest.java            # headless check of the 5 mandatory tests + extra rules (not part of submission)
 └── README.md
 ```
 
@@ -146,9 +148,12 @@ mandatory functional tests (spec §7) without opening the GUI:
 javac --release 21 -encoding UTF-8 -cp out -d out test/SmokeTest.java
 java -cp out SmokeTest
 ```
-Expected result: `PASSED=15 FAILED=0`, covering:
+Expected result: `PASSED=32 FAILED=0`, covering:
 1. Successful approval creates a placement and auto-cancels the student's other applications.
 2. Capacity rejection blocks approval when the opportunity is full (app stays Pending).
 3. Report review + feedback rules, and the duplicate-week rule (blocked unless *Revision Required*).
 4. Valid final evaluation submitted and viewable (+ authorization and score-range checks).
 5. Duplicate final evaluation blocked.
+6. Company/opportunity editing, including the capacity and company-change limits.
+7. Only the assigned academic supervisor can read or review reports or record a company supervisor.
+8. Company supervisor recorded by name and email: account reused or created, wrong company blocked.

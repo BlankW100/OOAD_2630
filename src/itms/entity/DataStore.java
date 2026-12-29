@@ -88,6 +88,25 @@ public class DataStore {
         return null;
     }
 
+    /** Company supervisor account with this email (case-insensitive), or null. */
+    public CompanySupervisor findCompanySupervisorByEmail(String email) {
+        for (CompanySupervisor c : companySupervisors) {
+            if (c.getEmail().equalsIgnoreCase(email)) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    /** Creates a company supervisor account with the next free ids (U-Mn / M00n). */
+    public CompanySupervisor addCompanySupervisor(String name, String email, String companyId) {
+        int number = companySupervisors.size() + 1;
+        CompanySupervisor supervisor = new CompanySupervisor("U-M" + number, name, email,
+                String.format("M%03d", number), companyId);
+        companySupervisors.add(supervisor);
+        return supervisor;
+    }
+
     public Company findCompany(String companyId) {
         for (Company c : companies) {
             if (c.getCompanyId().equals(companyId)) {
@@ -196,6 +215,7 @@ public class DataStore {
         students.add(alice);
         students.add(bob);
         students.add(chen);
+        students.add(new Student("U-S4", "Devi Raman", "devi@student.mmu.edu.my", "S004", "BCS"));
 
         coordinators.add(new Coordinator("U-C1", "Dr. Maria Gomez", "maria@mmu.edu.my", "C001"));
 
@@ -226,8 +246,9 @@ public class DataStore {
         // Alice has multiple pending apps -> approve one, others auto-cancel.
         applications.add(new Application(nextApplicationId(), "S001", "OPP001")); // APP001
         applications.add(new Application(nextApplicationId(), "S001", "OPP002")); // APP002
-        // Bob applies to the capacity-1 opportunity (pending).
-        applications.add(new Application(nextApplicationId(), "S002", "OPP003")); // APP003
+        // Bob's other application, auto-cancelled when APP005 was approved.
+        applications.add(new Application(nextApplicationId(), "S002", "OPP003",
+                ApplicationStatus.CANCELLED)); // APP003
 
         // --- Pre-approved placement for Chen (demo data for Roles 3 & 4) ----
         // Chen already approved on OPP001 with an academic supervisor assigned,
@@ -253,7 +274,6 @@ public class DataStore {
         // --- Second approved placement WITH a company supervisor linked -----
         // Bob is also approved on OPP002 with both supervisors, so the Company
         // Supervisor can submit a final evaluation (and test duplicate block).
-        // (Bob's pending APP003 stays pending to show mixed states.)
         Application bobApp = new Application(nextApplicationId(), "S002", "OPP002",
                 ApplicationStatus.APPROVED); // APP005
         applications.add(bobApp);
@@ -264,5 +284,9 @@ public class DataStore {
         weeklyReports.add(new WeeklyReport(nextReportId(), bobPlacement.getPlacementId(), 1,
                 "Data cleaning and exploratory analysis of sales dataset.",
                 ReportStatus.REVIEWED, "Well documented."));
+
+        // Devi applies to the capacity-1 opportunity (pending). Have Alice apply
+        // to OPP003 too, approve one, and the other hits the capacity rule.
+        applications.add(new Application(nextApplicationId(), "S004", "OPP003")); // APP006
     }
 }

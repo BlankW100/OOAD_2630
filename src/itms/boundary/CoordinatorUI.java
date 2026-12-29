@@ -23,6 +23,7 @@ import javax.swing.JSpinner;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
@@ -50,7 +51,7 @@ public class CoordinatorUI extends JFrame {
         this.controller = new PlacementController(store);
 
         setTitle("ITMS — Coordinator Dashboard: " + coordinator.getName());
-        setSize(840, 560);
+        setSize(960, 560);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
@@ -86,10 +87,13 @@ public class CoordinatorUI extends JFrame {
     private JPanel buildCompaniesTab() {
         JPanel panel = new JPanel(new BorderLayout());
         companyModel = readOnly(new String[]{"ID", "Name", "Address", "Industry"});
-        panel.add(new JScrollPane(new JTable(companyModel)), BorderLayout.CENTER);
+        JTable table = new JTable(companyModel);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        panel.add(new JScrollPane(table), BorderLayout.CENTER);
 
         JPanel form = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        form.setBorder(BorderFactory.createTitledBorder("Create company"));
+        form.setBorder(BorderFactory.createTitledBorder(
+                "Create a company, or select a row to edit it"));
         JTextField name = new JTextField(12);
         JTextField address = new JTextField(12);
         JTextField industry = new JTextField(10);
@@ -98,11 +102,40 @@ public class CoordinatorUI extends JFrame {
         form.add(new JLabel("Industry:")); form.add(industry);
         JButton create = new JButton("Create");
         create.addActionListener(e -> {
-            showResult(controller.createCompany(name.getText(), address.getText(), industry.getText()));
-            name.setText(""); address.setText(""); industry.setText("");
-            refreshCompanies();
+            Result result = controller.createCompany(name.getText(), address.getText(),
+                    industry.getText());
+            showResult(result);
+            if (result.isSuccess()) {
+                name.setText(""); address.setText(""); industry.setText("");
+                refreshAll();
+            }
+        });
+        JButton save = new JButton("Save Changes");
+        save.addActionListener(e -> {
+            int row = table.getSelectedRow();
+            if (row < 0) {
+                showInfo("Select a company to edit first.");
+                return;
+            }
+            Result result = controller.updateCompany((String) companyModel.getValueAt(row, 0),
+                    name.getText(), address.getText(), industry.getText());
+            showResult(result);
+            if (result.isSuccess()) {
+                name.setText(""); address.setText(""); industry.setText("");
+                refreshAll();
+            }
+        });
+        // Selecting a row loads it into the form for editing.
+        table.getSelectionModel().addListSelectionListener(e -> {
+            int row = table.getSelectedRow();
+            if (!e.getValueIsAdjusting() && row >= 0) {
+                name.setText((String) companyModel.getValueAt(row, 1));
+                address.setText((String) companyModel.getValueAt(row, 2));
+                industry.setText((String) companyModel.getValueAt(row, 3));
+            }
         });
         form.add(create);
+        form.add(save);
         panel.add(form, BorderLayout.SOUTH);
         return panel;
     }
@@ -121,10 +154,13 @@ public class CoordinatorUI extends JFrame {
     private JPanel buildOpportunitiesTab() {
         JPanel panel = new JPanel(new BorderLayout());
         opportunityModel = readOnly(new String[]{"ID", "Company", "Position", "Capacity", "Remaining"});
-        panel.add(new JScrollPane(new JTable(opportunityModel)), BorderLayout.CENTER);
+        JTable table = new JTable(opportunityModel);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        panel.add(new JScrollPane(table), BorderLayout.CENTER);
 
         JPanel form = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        form.setBorder(BorderFactory.createTitledBorder("Create opportunity"));
+        form.setBorder(BorderFactory.createTitledBorder(
+                "Create an opportunity, or select a row to edit it"));
         opportunityCompanyBox = new JComboBox<>();
         JTextField position = new JTextField(14);
         JSpinner capacity = new JSpinner(new SpinnerNumberModel(1, 1, 50, 1));
@@ -134,12 +170,44 @@ public class CoordinatorUI extends JFrame {
         JButton create = new JButton("Create");
         create.addActionListener(e -> {
             String companyId = extractId((String) opportunityCompanyBox.getSelectedItem());
-            showResult(controller.createOpportunity(companyId, position.getText(),
-                    (Integer) capacity.getValue()));
-            position.setText("");
-            refreshOpportunities();
+            Result result = controller.createOpportunity(companyId, position.getText(),
+                    (Integer) capacity.getValue());
+            showResult(result);
+            if (result.isSuccess()) {
+                position.setText("");
+                refreshAll();
+            }
+        });
+        JButton save = new JButton("Save Changes");
+        save.addActionListener(e -> {
+            int row = table.getSelectedRow();
+            if (row < 0) {
+                showInfo("Select an opportunity to edit first.");
+                return;
+            }
+            Result result = controller.updateOpportunity(
+                    (String) opportunityModel.getValueAt(row, 0),
+                    extractId((String) opportunityCompanyBox.getSelectedItem()),
+                    position.getText(), (Integer) capacity.getValue());
+            showResult(result);
+            if (result.isSuccess()) {
+                position.setText("");
+                refreshAll();
+            }
+        });
+        // Selecting a row loads it into the form for editing.
+        table.getSelectionModel().addListSelectionListener(e -> {
+            int row = table.getSelectedRow();
+            if (!e.getValueIsAdjusting() && row >= 0) {
+                Opportunity o = store.findOpportunity((String) opportunityModel.getValueAt(row, 0));
+                Company c = store.findCompany(o.getCompanyId());
+                opportunityCompanyBox.setSelectedItem(companyItem(c));
+                position.setText(o.getPosition());
+                capacity.setValue(o.getCapacity());
+            }
         });
         form.add(create);
+        form.add(save);
         panel.add(form, BorderLayout.SOUTH);
         return panel;
     }
@@ -155,7 +223,7 @@ public class CoordinatorUI extends JFrame {
         if (opportunityCompanyBox != null) {
             opportunityCompanyBox.removeAllItems();
             for (Company c : controller.getCompanies()) {
-                opportunityCompanyBox.addItem(c.getCompanyId() + " - " + c.getName());
+                opportunityCompanyBox.addItem(companyItem(c));
             }
         }
     }
@@ -306,6 +374,10 @@ public class CoordinatorUI extends JFrame {
         JLabel label = new JLabel(text);
         label.setFont(label.getFont().deriveFont(label.getFont().getStyle() | java.awt.Font.BOLD, 14f));
         return label;
+    }
+
+    private static String companyItem(Company company) {
+        return company.getCompanyId() + " - " + company.getName();
     }
 
     /** Extracts the leading id from a "ID - label" combo item. */
