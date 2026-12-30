@@ -157,3 +157,41 @@ Expected result: `PASSED=36 FAILED=0`, covering:
 7. Only the assigned academic supervisor can read or review reports or record a company supervisor.
 8. Company supervisor recorded by name and email: account reused or created, wrong company blocked.
 9. A placed student cannot apply again, the summary counts only Reviewed reports, and a report can be set back to Pending.
+
+---
+
+## 7. Company Supervisor Role 4 Usage Guide
+
+1. On the **Role Selection** screen, choose **Ms. Priya Nair (M002)** to demonstrate the pre-loaded final-evaluation workflow.
+2. Open the **Company Supervisor Dashboard**. The table lists only placements assigned to the selected company supervisor.
+3. Select **Bob Lim's PLC002 placement**.
+4. Set **Work Performance**, **Professionalism**, and **Communication** to any integer from 1 to 5, enter a short comment, and click **Submit Final Evaluation**.
+5. The first submission creates and displays a `FinalEvaluation` with an average score and timestamp.
+6. Attempt a second submission for the same placement. The system shows a warning: a final evaluation already exists and duplicate submissions are blocked.
+
+### Role 4 architecture
+
+| Class | Layer | Responsibility |
+| :--- | :--- | :--- |
+| `CompanySupervisorUI` | Boundary | Displays assigned interns and the evaluation form; forwards actions to the controller. |
+| `EvaluationController` | Control | Loads assigned placements and validates placement authorization, score range, comment, and duplicate evaluation. |
+| `CompanySupervisor` | Entity | Represents a company-supervisor account and its company ID. |
+| `FinalEvaluation` | Entity | Stores placement ID, three 1–5 scores, comment, and timestamp. |
+| `Placement` | Entity | Links the assigned company supervisor to the approved placement. |
+| `DataStore` | Entity | Stores evaluations and provides placement/evaluation lookup helpers. |
+
+The strict evaluation rules are implemented in `EvaluationController.submitEvaluation(...)`: the placement must exist, must have an assigned company supervisor, must belong to the current supervisor, scores must be 1–5, a comment is required, and a placement may have only one evaluation.
+
+### Role 4 test evidence
+
+The headless `SmokeTest` verifies the following Role 4 cases:
+
+- Valid evaluation submission for Bob / `PLC002`.
+- The submitted evaluation is retrievable and visible afterward.
+- A different company supervisor cannot evaluate another supervisor's placement.
+- Scores outside 1–5 are rejected.
+- A second evaluation for `PLC002` is rejected with a clear duplicate-submission warning.
+
+Current result: `PASSED=36 FAILED=0`.
+
+The corresponding UML artifact is `docs/diagrams/Sequence_Final_Evaluation.drawio`; it shows the `CompanySupervisorUI` → `EvaluationController` → `DataStore` interaction, authorization alternatives, score validation, and duplicate-prevention alternative.
