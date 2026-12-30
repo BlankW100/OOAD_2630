@@ -195,3 +195,11 @@ The headless `SmokeTest` verifies the following Role 4 cases:
 Current result: `PASSED=36 FAILED=0`.
 
 The corresponding UML artifact is `docs/diagrams/Sequence_Final_Evaluation.drawio`; it shows the `CompanySupervisorUI` → `EvaluationController` → `DataStore` interaction, authorization alternatives, score validation, and duplicate-prevention alternative.
+
+### Role 4 sequence diagram
+
+The following sequence diagram shows the final-evaluation submission flow, including authorization failure and duplicate-evaluation prevention:
+
+![Sequence Diagram 2: Submit Final Evaluation](docs/diagrams/Sequence_Final_Evaluation.png)
+
+Source: `docs/diagrams/Sequence_Final_Evaluation.drawio`
